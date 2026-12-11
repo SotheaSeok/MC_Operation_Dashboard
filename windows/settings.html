@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>Settings</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0a192f; color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; padding: 22px 24px; }
+  h1 { font-size: 18px; letter-spacing: .5px; margin-bottom: 18px; }
+  h1 span { color: #3b82f6; }
+  label { display: block; font-size: 12px; font-weight: 600; color: #7c93b3; text-transform: uppercase; margin: 14px 0 6px; }
+  input[type=text] { width: 100%; background: rgba(0,0,0,.35); border: 1.5px solid #2a437e; border-radius: 8px; color: #fff; font-size: 16px; padding: 10px 12px; outline: none; }
+  input[type=text]:focus { border-color: #3b82f6; box-shadow: 0 0 10px rgba(59,130,246,.4); }
+  .hint { font-size: 12px; color: #7c93b3; margin-top: 5px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .check { display: flex; align-items: center; gap: 10px; margin-top: 14px; font-size: 14px; font-weight: 500; color: #fff; text-transform: none; cursor: pointer; }
+  .check input { width: 18px; height: 18px; accent-color: #3b82f6; }
+  button { background: rgba(20,35,65,.8); border: 1px solid #2a437e; color: #fff; font-weight: 600; font-size: 13px; border-radius: 6px; padding: 9px 16px; cursor: pointer; }
+  button:hover { background: #2a437e; }
+  button.primary { background: #0052d4; border-color: #3b82f6; }
+  button.primary:hover { background: #0072ff; }
+  .actions { display: flex; justify-content: space-between; margin-top: 24px; }
+  .actions div { display: flex; gap: 8px; }
+  #msg { font-size: 13px; min-height: 18px; margin-top: 8px; }
+  .ok { color: #10b981; } .bad { color: #ff8a8a; }
+  .ver { font-size: 12px; color: #7c93b3; margin-top: 16px; display: flex; justify-content: space-between; align-items: center; }
+</style>
+</head>
+<body>
+  <h1>MC OPERATION <span>DASHBOARD</span> &mdash; SETTINGS</h1>
+
+  <label for="server">Server address</label>
+  <div class="row">
+    <input type="text" id="server" placeholder="192.168.1.39:3000" spellcheck="false">
+    <button id="test">Test</button>
+  </div>
+  <div class="hint">IP:port of the Update-Server, e.g. 192.168.1.39:3000</div>
+
+  <label for="machine">Machine code (optional)</label>
+  <input type="text" id="machine" placeholder="Leave empty to choose on the dashboard" inputmode="numeric">
+
+  <label class="check"><input type="checkbox" id="fullscreen"> Start in full screen</label>
+  <label class="check"><input type="checkbox" id="autostart"> Start with Windows</label>
+
+  <div id="msg"></div>
+
+  <div class="actions">
+    <button id="reset">Default</button>
+    <div><button id="cancel">Cancel</button><button class="primary" id="save">Save</button></div>
+  </div>
+
+  <div class="ver"><span id="ver"></span><button id="update">Check for update</button></div>
+
+<script>
+  const $ = id => document.getElementById(id);
+  let defaults = {};
+  const msg = (t, cls) => { $('msg').textContent = t; $('msg').className = cls || ''; };
+
+  window.mcApp.getConfig().then(c => {
+    defaults = c.defaults || {};
+    $('server').value = c.server || '';
+    $('machine').value = c.machine || '';
+    $('fullscreen').checked = !!c.fullscreen;
+    $('autostart').checked = !!c.autostart;
+    $('ver').textContent = 'Version ' + c.version;
+    $('server').focus();
+  });
+
+  $('test').onclick = async () => {
+    msg('Testing...');
+    const r = await window.mcApp.testServer($('server').value);
+    if (r.ok) msg('Connected - dashboard found.', 'ok');
+    else msg('Not reachable: ' + (r.error || ('HTTP ' + r.status)), 'bad');
+  };
+  $('reset').onclick = () => { $('server').value = defaults.server || '192.168.1.39:3000'; $('machine').value = ''; msg(''); };
+  $('cancel').onclick = () => window.close();
+  $('save').onclick = async () => {
+    const server = $('server').value.trim();
+    if (!server) { msg('Enter the server address.', 'bad'); return; }
+    await window.mcApp.saveConfig({ server, machine: $('machine').value, fullscreen: $('fullscreen').checked, autostart: $('autostart').checked });
+  };
+  $('update').onclick = () => window.mcApp.checkUpdate();
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Enter') $('save').click();
+    if (e.key === 'Escape') window.close();
+  });
+</script>
+</body>
+</html>

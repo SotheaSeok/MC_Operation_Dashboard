@@ -1,0 +1,142 @@
+name: Build apps
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # ------------------------------------------------------------------ Android (signed APK -> GitHub Release)
+  android:
+    runs-on: ubuntu-latest
+    env:
+      VERSION_CODE: ${{ github.run_number }}          # auto increments every build
+      VERSION_NAME: 1.0.${{ github.run_number }}
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ALIAS="$KEY_ALIAS"
+            if [ -z "$ALIAS" ]; then
+              # no KEY_ALIAS secret: use the first key in the keystore
+              ALIAS=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | sed -n 's/^Alias name: //p' | head -n1)
+            fi
+            if [ -z "$ALIAS" ]; then
+              echo "::error::Could not read a key alias from the keystore (check KEYSTORE_PASSWORD)."
+              exit 1
+            fi
+            echo "SIGNING_KEYSTORE_PATH=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+            echo "SIGNING_KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+            echo "SIGNED=true" >> "$GITHUB_ENV"
+            echo "Release signing key found (alias: $ALIAS)."
+          else
+            echo "::warning::KEYSTORE_BASE64 / KEYSTORE_PASSWORD secrets not set - building a debug APK instead of a signed release."
+            echo "SIGNED=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build
+        env:
+          SIGNING_STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          SIGNING_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.KEYSTORE_PASSWORD }}
+        run: |
+          set -o pipefail
+          chmod +x gradlew
+          if [ "$SIGNED" = "true" ]; then TASK=assembleRelease; else TASK=assembleDebug; fi
+          ./gradlew "$TASK" --stacktrace --no-daemon 2>&1 | tee build.log
+          mkdir -p out
+          if [ "$SIGNED" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "out/MC_Operation_Dashboard-${VERSION_NAME}.apk"
+          else
+            cp app/build/outputs/apk/debug/app-debug.apk "out/MC_Operation_Dashboard-${VERSION_NAME}-debug.apk"
+          fi
+          ls -la out
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-apk
+          path: android/out/*.apk
+
+      - name: Publish GitHub Release (signed builds only)
+        if: env.SIGNED == 'true'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ env.VERSION_NAME }}
+          name: MC Operation Dashboard ${{ env.VERSION_NAME }}
+          files: android/out/*.apk
+          body: |
+            Signed Android build ${{ env.VERSION_NAME }} (versionCode ${{ env.VERSION_CODE }}) from ${{ github.sha }}.
+            Run `Build.bat` (or `Build.bat android`) on the server PC to copy it to the update folder; the apps then offer the update.
+
+      # Lets tooling without Actions-log access read the build result.
+      - name: Publish build log
+        if: always()
+        working-directory: ${{ github.workspace }}
+        run: |
+          mkdir -p /tmp/ci-log && cd /tmp/ci-log
+          cp "$GITHUB_WORKSPACE/android/build.log" . 2>/dev/null || echo "no build log" > build.log
+          grep -nE "^e: |error:|FAILURE|What went wrong|BUILD (SUCCESSFUL|FAILED)" build.log > summary.txt || true
+          echo "run=${{ github.run_number }} sha=${{ github.sha }} signed=$SIGNED" >> summary.txt
+          git init -q -b ci-logs
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add . && git commit -qm "Android build log for run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs
+
+  # ------------------------------------------------------------------ Windows (checks that Build.bat builds the installer)
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Build.bat ci
+        shell: cmd
+        run: call Build.bat ci > build.log 2>&1 & type build.log & if not exist "windows\dist\*.exe" exit /b 1
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-installer
+          path: windows/dist/*.exe
+
+      - name: Publish build log
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p /tmp/ci-log-win && cd /tmp/ci-log-win
+          cp "$GITHUB_WORKSPACE/build.log" . 2>/dev/null || echo "no build log" > build.log
+          ls "$GITHUB_WORKSPACE/windows/dist" > dist.txt 2>&1 || true
+          git init -q -b ci-logs-windows
+          git config user.name "ci-bot"
+          git config user.email "ci-bot@users.noreply.github.com"
+          git add . && git commit -qm "Windows build log for run ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-logs-windows

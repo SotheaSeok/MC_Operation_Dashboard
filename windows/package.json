@@ -1,0 +1,43 @@
+{
+  "name": "mc-operation-dashboard",
+  "productName": "MC Operation Dashboard",
+  "version": "1.0.0",
+  "description": "MARUNIX Machine Operation Dashboard (Windows)",
+  "author": "MARUNIX (CAMBODIA) Co., Ltd",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.0.12",
+    "rcedit": "^5.0.2"
+  },
+  "build": {
+    "appId": "com.marunix.mcdashboard",
+    "productName": "MC Operation Dashboard",
+    "executableName": "MC Operation Dashboard",
+    "artifactName": "MC_Operation_Dashboard-Setup-${version}.${ext}",
+    "directories": { "output": "dist" },
+    "files": ["main.js", "preload.js", "settings.html", "error.html", "icon.png", "icon.ico"],
+    "afterPack": "./build/after-pack.js",
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "icon.ico",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "runAfterFinish": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "MC Operation Dashboard",
+      "installerIcon": "icon.ico",
+      "uninstallerIcon": "icon.ico"
+    }
+  }
+}

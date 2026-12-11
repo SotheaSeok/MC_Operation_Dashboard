@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#030A13</color>
+    <color name="card">#0A192F</color>
+    <color name="border">#2A437E</color>
+    <color name="blue">#3B82F6</color>
+    <color name="muted">#7C93B3</color>
+    <color name="ic_bg">#030A13</color>
+</resources>

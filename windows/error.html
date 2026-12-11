@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'">
+<title>MC Operation Dashboard</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: #030a13; color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; display: flex; align-items: center; justify-content: center; }
+  .card { width: min(560px, 90vw); text-align: center; padding: 36px 28px; border-radius: 18px; border: 2px solid rgba(255,42,42,.5);
+          background: linear-gradient(145deg, #1a0606, #0c0202); box-shadow: 0 0 40px rgba(255,42,42,.25); }
+  .dot { width: 18px; height: 18px; border-radius: 50%; background: #ef4444; box-shadow: 0 0 14px #ef4444; margin: 0 auto 18px; animation: p 1.2s ease-in-out infinite; }
+  @keyframes p { 50% { opacity: .35; } }
+  h1 { font-size: 24px; letter-spacing: 1px; margin-bottom: 10px; }
+  p { color: #cbd5e1; font-size: 15px; line-height: 1.5; }
+  .srv { color: #ffc000; font-weight: 700; }
+  .err { color: #7c93b3; font-size: 12px; margin-top: 8px; word-break: break-all; }
+  .btns { display: flex; gap: 10px; justify-content: center; margin-top: 24px; }
+  button { background: rgba(20,35,65,.8); border: 1px solid #2a437e; color: #fff; font-weight: 700; font-size: 14px; border-radius: 8px; padding: 11px 22px; cursor: pointer; }
+  button:hover { background: #2a437e; }
+  #count { color: #7c93b3; font-size: 13px; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <div class="dot"></div>
+    <h1>SERVER NOT REACHABLE</h1>
+    <p>Cannot open the dashboard on <span class="srv" id="srv"></span></p>
+    <div class="err" id="err"></div>
+    <div class="btns"><button id="retry">RETRY</button><button id="settings">SETTINGS (F2)</button></div>
+    <div id="count"></div>
+  </div>
+<script>
+  const q = new URLSearchParams(location.search);
+  document.getElementById('srv').textContent = q.get('server') || '';
+  document.getElementById('err').textContent = q.get('err') || '';
+  let left = parseInt(q.get('retry')) || 10;
+  const count = document.getElementById('count');
+  document.getElementById('retry').onclick = () => window.mcApp.retry();
+  document.getElementById('settings').onclick = () => window.mcApp.openSettings();
+  setInterval(() => {
+    left--;
+    if (left <= 0) { window.mcApp.retry(); left = parseInt(q.get('retry')) || 10; }
+    count.textContent = 'Retrying in ' + left + ' s';
+  }, 1000);
+</script>
+</body>
+</html>

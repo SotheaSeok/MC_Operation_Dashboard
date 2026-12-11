@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MC Operation Dashboard - Download</title>
+<link rel="icon" href="icon.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #030a13; color: #fff; font-family: 'Segoe UI', Roboto, sans-serif; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .wrap { width: min(620px, 100%); }
+  header { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+  header img { width: 56px; height: 56px; }
+  h1 { font-size: 20px; letter-spacing: .5px; } h1 span { color: #3b82f6; }
+  .sub { color: #7c93b3; font-size: 13px; margin-top: 2px; }
+  .card { background: rgba(10,25,47,.7); border: 1px solid #142a4a; border-radius: 12px; padding: 18px 20px; margin-bottom: 14px; display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+  .name { font-size: 17px; font-weight: 700; }
+  .meta { color: #7c93b3; font-size: 13px; margin-top: 4px; }
+  a.btn { background: #0052d4; border: 1px solid #3b82f6; color: #fff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 11px 20px; border-radius: 8px; white-space: nowrap; }
+  a.btn:hover { background: #0072ff; }
+  a.btn.off { background: rgba(20,35,65,.8); border-color: #2a437e; pointer-events: none; opacity: .5; }
+  .note { color: #7c93b3; font-size: 12px; line-height: 1.6; margin-top: 18px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <img src="icon.png" alt="">
+    <div><h1>MC OPERATION <span>DASHBOARD</span></h1><div class="sub">App download</div></div>
+  </header>
+  <div class="card">
+    <div><div class="name">Android (phone / tablet)</div><div class="meta" id="aMeta">Loading...</div></div>
+    <a class="btn off" id="aBtn">Download APK</a>
+  </div>
+  <div class="card">
+    <div><div class="name">Windows PC</div><div class="meta" id="wMeta">Loading...</div></div>
+    <a class="btn off" id="wBtn">Download installer</a>
+  </div>
+  <div class="note">
+    Installed apps check this server for new versions and offer to update by themselves.<br>
+    Android: allow "Install unknown apps" for your browser the first time.
+  </div>
+</div>
+<script>
+  const mb = n => n ? (n / 1048576).toFixed(1) + ' MB' : '';
+  function show(info, meta, btn) {
+    if (!info || !info.file) { document.getElementById(meta).textContent = 'Not published yet'; return; }
+    document.getElementById(meta).textContent = 'Version ' + info.version + (info.size ? '  -  ' + mb(info.size) : '') + (info.date ? '  -  ' + info.date.replace('T', ' ') : '');
+    const b = document.getElementById(btn); b.href = info.file; b.classList.remove('off');
+  }
+  fetch('latest.json', { cache: 'no-store' }).then(r => r.json()).then(j => {
+    show(j.android, 'aMeta', 'aBtn'); show(j.windows, 'wMeta', 'wBtn');
+  }).catch(() => { document.getElementById('aMeta').textContent = document.getElementById('wMeta').textContent = 'latest.json not found'; });
+</script>
+</body>
+</html>

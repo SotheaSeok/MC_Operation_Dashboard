@@ -1,0 +1,22 @@
+# Android
+.gradle/
+build/
+!windows/build/
+local.properties
+.idea/
+*.iml
+captures/
+.externalNativeBuild/
+.cxx/
+android/out/
+# Windows app
+node_modules/
+windows/dist/
+# local publish folder override
+publish-dir.txt
+# Never commit signing keys
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.DS_Store
