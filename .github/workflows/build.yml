@@ -41,10 +41,15 @@ jobs:
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            ALIASES=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | sed -n 's/^Alias name: //p')
+            echo "Keys in keystore: $(echo $ALIASES)"
             ALIAS="$KEY_ALIAS"
+            if [ -n "$ALIAS" ] && ! echo "$ALIASES" | grep -qixF "$ALIAS"; then
+              echo "::warning::KEY_ALIAS secret '$ALIAS' is not in the keystore - using the key that is."
+              ALIAS=""
+            fi
             if [ -z "$ALIAS" ]; then
-              # no KEY_ALIAS secret: use the first key in the keystore
-              ALIAS=$(keytool -list -v -keystore "$RUNNER_TEMP/release.jks" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | sed -n 's/^Alias name: //p' | head -n1)
+              ALIAS=$(echo "$ALIASES" | head -n1)
             fi
             if [ -z "$ALIAS" ]; then
               echo "::error::Could not read a key alias from the keystore (check KEYSTORE_PASSWORD)."
@@ -101,7 +106,7 @@ jobs:
           mkdir -p /tmp/ci-log && cd /tmp/ci-log
           cp "$GITHUB_WORKSPACE/android/build.log" . 2>/dev/null || echo "no build log" > build.log
           grep -nE "^e: |error:|FAILURE|What went wrong|BUILD (SUCCESSFUL|FAILED)" build.log > summary.txt || true
-          echo "run=${{ github.run_number }} sha=${{ github.sha }} signed=$SIGNED" >> summary.txt
+          echo "run=${{ github.run_number }} sha=${{ github.sha }} signed=$SIGNED alias=$SIGNING_KEY_ALIAS" >> summary.txt
           git init -q -b ci-logs
           git config user.name "ci-bot"
           git config user.email "ci-bot@users.noreply.github.com"
