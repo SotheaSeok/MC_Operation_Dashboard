@@ -1,0 +1,40 @@
+
+[1/3] Installing packages...
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated rimraf@2.6.3: Rimraf versions prior to v4 are no longer supported
+npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+npm warn deprecated boolean@3.2.0: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated rcedit@5.0.2: Package no longer supported. Contact Support at https://www.npmjs.com/support for more info.
+
+added 291 packages in 7s
+       Version 1.0.0
+
+[3/3] Building Windows installer...
+  • electron-builder  version=26.18.0 os=10.0.26100
+  • loaded configuration  file=package.json ("build" field)
+  • executing @electron/rebuild  electronVersion=45.7.0 arch=x64 buildFromSource=false workspaceRoot=D:\a\MC_Operation_Dashboard\MC_Operation_Dashboard\windows projectDir=./ appDir=./
+  • installing native dependencies  arch=x64
+  • completed installing native dependencies
+  • packaging       platform=win32 arch=x64 electron=45.7.0 appOutDir=dist\win-unpacked
+  • downloaded      label=electron progress=100%
+  • downloaded electron zip extracted successfully  output=D:\a\MC_Operation_Dashboard\MC_Operation_Dashboard\windows\dist\win-unpacked
+  • searching for node modules  pm=npm searchDir=D:\a\MC_Operation_Dashboard\MC_Operation_Dashboard\windows
+  • no node modules found in collection, trying next search directory  pm=npm searchDir=D:\a\MC_Operation_Dashboard\MC_Operation_Dashboard\windows
+  • searching for node modules  pm=traversal searchDir=D:\a\MC_Operation_Dashboard\MC_Operation_Dashboard\windows
+  • using manual traversal of node_modules to build dependency tree
+  • no node modules found in collection, trying next search directory  pm=traversal searchDir=D:\a\MC_Operation_Dashboard\MC_Operation_Dashboard\windows
+  • no node modules returned while searching directories  searchDirectories=[""]
+  • updating asar integrity executable resource  executablePath=dist\win-unpacked\MC Operation Dashboard.exe
+  - icon and version 1.0.0 set on MC Operation Dashboard.exe
+  • executable resource editing and code signing skipped — signAndEditExecutable is false. To skip only code signing while keeping icon and metadata applied, use signExecutable: false instead.  exe=dist\win-unpacked\MC Operation Dashboard.exe
+  • building        target=nsis file=dist\MC_Operation_Dashboard-Setup-1.0.0.exe archs=x64 oneClick=true perMachine=false
+  • downloaded      label=7zip-win-x64.tar.gz progress=100%
+  • downloaded      label=nsis-3.0.4.1.7z progress=100%
+  • downloaded      label=nsis-resources-3.4.1.7z progress=100%
+  • no code signing certificate configured, signing is skipped  path=dist\MC_Operation_Dashboard-Setup-1.0.0.__uninstaller.exe
+  • no code signing certificate configured, signing is skipped  path=dist\MC_Operation_Dashboard-Setup-1.0.0.exe
+  • building block map  blockMapFile=dist\MC_Operation_Dashboard-Setup-1.0.0.exe.blockmap
+
+Built windows\dist\MC_Operation_Dashboard-Setup-1.0.0.exe
+
+Done.

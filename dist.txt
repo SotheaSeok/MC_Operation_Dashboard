@@ -1,0 +1,4 @@
+MC_Operation_Dashboard-Setup-1.0.0.exe
+MC_Operation_Dashboard-Setup-1.0.0.exe.blockmap
+builder-debug.yml
+win-unpacked
